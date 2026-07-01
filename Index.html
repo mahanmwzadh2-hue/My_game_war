@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مدیریت تجهیزات و قوانین</title>
+    <style>
+        /* استایل‌ها برای ظاهر مدرن و تمیز */
+        body { 
+            font-family: Tahoma, Arial, sans-serif; 
+            background-color: #f4f7f6; 
+            margin: 0; 
+            padding: 20px; 
+            display: flex; 
+            justify-content: center; 
+        }
+        .container { 
+            width: 100%; 
+            max-width: 500px; 
+            background: white; 
+            padding: 25px; 
+            border-radius: 15px; 
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1); 
+        }
+        h2 { 
+            color: #2c3e50; 
+            text-align: center; 
+            margin-bottom: 25px; 
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 10px;
+        }
+        .input-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; color: #7f8c8d; font-size: 14px; }
+        input, textarea { 
+            width: 100%; 
+            padding: 12px; 
+            border: 1px solid #dcdde1; 
+            border-radius: 8px; 
+            box-sizing: border-box; 
+            font-family: inherit; 
+            font-size: 15px;
+            outline: none;
+            transition: border 0.3s;
+        }
+        input:focus, textarea:focus { border-color: #3498db; }
+        
+        button { 
+            width: 100%; 
+            padding: 12px; 
+            background-color: #3498db; 
+            color: white; 
+            border: none; 
+            border-radius: 8px; 
+            font-size: 16px; 
+            font-weight: bold;
+            cursor: pointer; 
+            transition: background 0.3s;
+        }
+        button:hover { background-color: #2980b9; }
+        button:active { transform: scale(0.98); }
+
+        .list-section { margin-top: 30px; }
+        .list-title { font-size: 18px; color: #2c3e50; margin-bottom: 15px; display: block; }
+        
+        .item-card { 
+            background: #fff; 
+            padding: 15px; 
+            margin-bottom: 12px; 
+            border-radius: 10px; 
+            border-right: 6px solid #3498db; 
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05); 
+            position: relative;
+            animation: fadeIn 0.4s ease;
+        }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .item-card strong { display: block; color: #2c3e50; font-size: 17px; margin-bottom: 5px; }
+        .item-card p { margin: 0; color: #7f8c8d; font-size: 14px; line-height: 1.5; }
+        
+        .delete-btn { 
+            position: absolute; 
+            left: 12px; 
+            top: 12px; 
+            background: #ff7675; 
+            color: white; 
+            border: none; 
+            padding: 4px 8px; 
+            border-radius: 5px; 
+            font-size: 11px; 
+            cursor: pointer; 
+        }
+        .delete-btn:hover { background: #d63031; }
+
+        /* پیام تایید برای خالی بودن */
+        .empty-msg { text-align: center; color: #bdc3c7; font-size: 14px; margin-top: 20px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>🛠 سیستم مدیریت داده‌ها</h2>
+    
+    <div class="input-group">
+        <label>عنوان مورد:</label>
+        <input type="text" id="title" placeholder="مثلاً: نام تجهیزات یا عنوان قانون">
+    </div>
+
+    <div class="input-group">
+        <label>توضیحات:</label>
+        <textarea id="content" placeholder="جزئیات را اینجا بنویسید..." rows="3"></textarea>
+    </div>
+
+    <button onclick="saveData()">💾 ذخیره در حافظه</button>
+
+    <div class="list-section">
+        <span class="list-title">لیست موارد ذخیره شده:</span>
+        <div id="itemsContainer">
+            <!-- آیتم‌ها اینجا ساخته می‌شوند -->
+        </div>
+    </div>
+</div>
+
+<script>
+    // تابع برای دریافت اطلاعات از LocalStorage و نمایش در صفحه
+    function loadData() {
+        const container = document.getElementById('itemsContainer');
+        // گرفتن داده‌ها از حافظه مرورگر
+        const savedData = JSON.parse(localStorage.getItem('myAppData')) || [];
+        
+        container.innerHTML = '';
+
+        if (savedData.length === 0) {
+            container.innerHTML = '<p class="empty-msg">هنوز موردی ثبت نشده است.</p>';
+            return;
+        }
+
+        savedData.forEach((item, index) => {
+            const card = document.createElement('div');
+            card.className = 'item-card';
+            card.innerHTML = `
+                <button class="delete-btn" onclick="deleteItem(${index})">حذف</button>
+                <strong>${item.title}</strong>
+                <p>${item.content}</p>
+            `;
+            container.appendChild(card);
+        });
+    }
+
+    // تابع برای ذخیره داده جدید
+    function saveData() {
+        const titleInput = document.getElementById('title');
+        const contentInput = document.getElementById('content');
+        
+        const titleValue = titleInput.value.trim();
+        const contentValue = contentInput.value.trim();
+        
+        if (!titleValue || !contentValue) {
+            alert("لطفاً هر دو بخش عنوان و توضیحات را پر کنید!");
+            return;
+        }
+
+        const newItem = {
+            title: titleValue,
+            content: contentValue
+        };
+
+        // خواندن لیست قبلی، اضافه کردن مورد جدید و ذخیره مجدد
+        const savedData = JSON.parse(localStorage.getItem('myAppData')) || [];
+        savedData.push(newItem);
+        localStorage.setItem('myAppData', JSON.stringify(savedData));
+
+        // پاک کردن فرم برای ورود بعدی
+        titleInput.value = '';
+        contentInput.value = '';
+        
+        // بروزرسانی لیست در صفحه
+        loadData();
+    }
+
+    // تابع برای حذف یک مورد خاص
+    function deleteItem(index) {
+        if(confirm("آیا از حذف این مورد مطمئن هستید؟")) {
+            const savedData = JSON.parse(localStorage.getItem('myAppData')) || [];
+            savedData.splice(index, 1);
+            localStorage.setItem('myAppData', JSON.stringify(savedData));
+            loadData();
+        }
+    }
+
+    // اجرای لود اولیه به محض باز شدن سایت
+    window.onload = loadData;
+</script>
+
+</body>
+  </html>
+  
